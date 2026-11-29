@@ -28,8 +28,19 @@ jobs:
       - name: Download the feed and build the site
         run: |
           mkdir -p _site
-          cp index.html _site/
-          node build.mjs _site
+          # Find the page and the builder even if they sit in a subfolder
+          # or have a slightly different name (e.g. "index (1).html").
+          PAGE=$(find . -path ./_site -prune -o -path ./.git -prune -o -iname 'index*.html' -print | head -n 1)
+          BUILD=$(find . -path ./_site -prune -o -path ./.git -prune -o -iname 'build*.mjs' -print | head -n 1)
+          echo "Page found:    ${PAGE:-none}"
+          echo "Builder found: ${BUILD:-none}"
+          if [ -z "$PAGE" ] || [ -z "$BUILD" ]; then
+            echo "Could not find both files. Repository contents:"
+            find . -path ./.git -prune -o -type f -print
+            exit 1
+          fi
+          cp "$PAGE" _site/index.html
+          node "$BUILD" _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
